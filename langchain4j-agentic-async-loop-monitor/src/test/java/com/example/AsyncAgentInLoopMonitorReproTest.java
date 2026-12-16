@@ -10,8 +10,10 @@ import dev.langchain4j.agentic.UntypedAgent;
 import dev.langchain4j.agentic.observability.AgentInvocation;
 import dev.langchain4j.agentic.observability.AgentMonitor;
 import dev.langchain4j.agentic.observability.AgentRequest;
+import dev.langchain4j.agentic.observability.HtmlReportGenerator;
 import dev.langchain4j.agentic.observability.AgentResponse;
 import dev.langchain4j.service.V;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -89,6 +91,13 @@ class AsyncAgentInLoopMonitorReproTest {
         await().atMost(10, SECONDS).until(() -> !monitor.successfulExecutions().isEmpty()
                 || !monitor.failedExecutions().isEmpty()
                 || !monitor.listenerFailures.isEmpty());
+        // let the root finish too, so the report shows the whole run
+        await().atMost(10, SECONDS).until(() -> !monitor.successfulExecutions().isEmpty()
+                || !monitor.failedExecutions().isEmpty());
+
+        Path report = Path.of("target", "agent-monitor-report.html").toAbsolutePath();
+        HtmlReportGenerator.generateReport(monitor, report);
+        System.out.println("Agent monitor report: " + report);
 
         assertThat(monitor.listenerFailures).isEmpty();
         assertThat(monitor.successfulExecutions()).hasSize(1);
